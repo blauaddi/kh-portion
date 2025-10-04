@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kohlenhydrat‑Portionsrechner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0c0f">
+<style>
+  :root {--bg:#0b0c0f;--card:#141722;--text:#e9ecf1;--muted:#a6b0c2;--accent:#7cc6ff;--good:#6ee7b7;--warn:#fbbf24}
+  html,body{height:100%}
+  body{margin:0;background:linear-gradient(180deg,#0b0c0f 0%, #0f1420 100%);color:var(--text);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Noto Sans",sans-serif;line-height:1.45;display:flex;justify-content:center;padding:24px}
+  .app{width:min(880px,100%)}
+  .card{background:var(--card);border:1px solid #23283a;border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  h1{font-size:clamp(22px,4vw,30px);margin:0 0 8px}
+  p.lead{color:var(--muted);margin-top:0}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:720px){.row{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:8px;background:#0f1320;border:1px solid #22283a;border-radius:14px;padding:14px}
+  .field label{font-weight:600}
+  .field input{background:#0b1020;border:1px solid #1e2438;color:var(--text);border-radius:10px;padding:10px 12px;font-size:18px;outline:none}
+  .hint{color:var(--muted);font-size:13px}
+  .mode{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
+  .badge{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid #2b3044;background:#10162a;color:var(--muted);font-size:13px}
+  .out{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  .tile{background:#0c1326;border:1px solid #26304a;border-radius:16px;padding:16px}
+  .tile h3{margin:0 0 6px;font-size:18px;color:#d8e1f0}
+  .big{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:13px}
+  .muted{color:var(--muted)}
+  .footer{margin-top:18px;color:var(--muted);font-size:13px}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  button{cursor:pointer;background:#1a2236;border:1px solid #2a3452;color:#dfe8fb;border-radius:12px;padding:10px 14px;font-weight:600}
+  button.secondary{background:#10162a;color:#c9d4ec}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <h1>Kohlenhydrat‑Portionsrechner</h1>
+    <p class="lead">Installier mich als App: Menü → <b>Installieren</b> / <b>Zum Startbildschirm</b>. Funktioniert offline.</p>
+    <div class="mode">
+      <label><input type="radio" name="mode" value="total" checked> Ich kenne <b>KH gesamt</b> &amp; <b>Endgewicht</b></label>
+      <label><input type="radio" name="mode" value="per100"> Ich kenne <b>KH pro 100 g</b></label>
+    </div>
+    <div id="inputs">
+      <div id="group-total">
+        <div class="row">
+          <div class="field">
+            <label>Kohlenhydrate gesamt (g)</label>
+            <input id="kh_total" type="number" min="0" step="0.1" inputmode="decimal" placeholder="z. B. 182.7">
+            <div class="hint">Summe der KH aller Rohzutaten.</div>
+          </div>
+          <div class="field">
+            <label>Endgewicht gekocht (g)</label>
+            <input id="end_weight" type="number" min="1" step="1" inputmode="decimal" placeholder="z. B. 900">
+            <div class="hint">Nach dem Kochen das gesamte Gericht wiegen.</div>
+          </div>
+        </div>
+      </div>
+      <div id="group-per100" style="display:none">
+        <div class="row">
+          <div class="field">
+            <label>Kohlenhydrate pro 100 g (g)</label>
+            <input id="kh_per100_input" type="number" min="0" step="0.1" inputmode="decimal" placeholder="z. B. 20.3">
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Teller-Portionsgewicht (g)</label>
+          <input id="portion_weight" type="number" min="1" step="1" inputmode="decimal" placeholder="z. B. 250">
+          <div class="hint">Gekochtes Gewicht auf dem Teller.</div>
+        </div>
+        <div class="field">
+          <label>Dezimalstellen</label>
+          <input id="decimals" type="number" min="0" max="3" step="1" value="1">
+        </div>
+      </div>
+    </div>
+    <div class="out">
+      <div class="tile">
+        <h3>KH pro 100 g</h3>
+        <div class="big" id="kh_per100">–</div>
+        <div class="sub muted" id="from_total_hint">Aus KH gesamt & Endgewicht.</div>
+      </div>
+      <div class="tile">
+        <h3>KH deiner Portion</h3>
+        <div class="big" id="kh_portion">–</div>
+        <div class="sub muted">= KH/100 g × Portionsgewicht / 100</div>
+      </div>
+    </div>
+    <div class="btns">
+      <button id="save">Werte merken</button>
+      <button class="secondary" id="reset">Zurücksetzen</button>
+    </div>
+    <div class="footer">
+      <p><small>Läuft komplett offline. Icon: Teller + Insulinpumpen‑Silhouette (neutral, keine Markenlogos).</small></p>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const els = {
+    mode: [...document.querySelectorAll('input[name="mode"]')],
+    kh_total: document.getElementById('kh_total'),
+    end_weight: document.getElementById('end_weight'),
+    kh_per100_input: document.getElementById('kh_per100_input'),
+    portion_weight: document.getElementById('portion_weight'),
+    decimals: document.getElementById('decimals'),
+    kh_per100: document.getElementById('kh_per100'),
+    kh_portion: document.getElementById('kh_portion'),
+    from_total_hint: document.getElementById('from_total_hint'),
+    group_total: document.getElementById('group-total'),
+    group_per100: document.getElementById('group-per100'),
+    save: document.getElementById('save'),
+    reset: document.getElementById('reset'),
+  };
+  function fmt(val){const d=+els.decimals.value||1;return isFinite(val)?val.toFixed(d).replace('.',',')+' g':'–'}
+  function currentMode(){return els.mode.find(r=>r.checked).value}
+  function calc(){
+    const mode=currentMode();let per100=NaN;
+    if(mode==='total'){
+      const kh_total=parseFloat((els.kh_total.value||'').replace(',','.'));
+      const end_w=parseFloat((els.end_weight.value||'').replace(',','.'));
+      if(kh_total>=0 && end_w>0){per100 = kh_total/end_w*100; els.from_total_hint.textContent='Berechnet aus KH gesamt & Endgewicht.';}
+      else{els.from_total_hint.textContent='Bitte KH gesamt und Endgewicht eintragen.';}
+    }else{
+      per100 = parseFloat((els.kh_per100_input.value||'').replace(',','.'));
+      els.from_total_hint.textContent='Direkteingabe KH/100 g.';
+    }
+    const portion_w=parseFloat((els.portion_weight.value||'').replace(',','.'));
+    const kh_portion=(isFinite(per100)&&portion_w>0)?per100*portion_w/100:NaN;
+    els.kh_per100.textContent=fmt(per100);
+    els.kh_portion.textContent=fmt(kh_portion);
+  }
+  function syncMode(){
+    const mode=currentMode();
+    els.group_total.style.display = (mode==='total')?'':'none';
+    els.group_per100.style.display = (mode==='per100')?'':'none';
+    calc();
+  }
+  function save(){
+    const data={mode:currentMode(),kh_total:els.kh_total.value,end_weight:els.end_weight.value,
+      kh_per100_input:els.kh_per100_input.value,portion_weight:els.portion_weight.value,decimals:els.decimals.value};
+    localStorage.setItem('khPortionCalc', JSON.stringify(data));
+  }
+  function load(){
+    try{const raw=localStorage.getItem('khPortionCalc'); if(!raw) return; const data=JSON.parse(raw);
+      if(data.mode){els.mode.forEach(r=>r.checked=(r.value===data.mode));}
+      els.kh_total.value=data.kh_total??''; els.end_weight.value=data.end_weight??'';
+      els.kh_per100_input.value=data.kh_per100_input??''; els.portion_weight.value=data.portion_weight??''; els.decimals.value=data.decimals??'1';
+      syncMode();
+    }catch(e){}
+  }
+  function reset(){localStorage.removeItem('khPortionCalc'); els.kh_total.value=''; els.end_weight.value=''; els.kh_per100_input.value=''; els.portion_weight.value=''; els.decimals.value='1'; calc();}
+  [...Object.values(els)].forEach(el=>{if(el && el.addEventListener){el.addEventListener('input',calc); el.addEventListener('change',calc);}});
+  els.mode.forEach(r=> r.addEventListener('change',syncMode));
+  els.save.addEventListener('click',()=>{save(); calc();});
+  els.reset.addEventListener('click',()=>{reset();});
+  load(); calc();
+})();
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js')); }
+</script>
+</body>
+</html>
